@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Array Algorithm Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .dragging {
+            opacity: 0.4;
+            transform: scale(0.95);
+        }
+        .item-card {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
+        }
+        .item-card:active {
+            cursor: grabbing;
+        }
+        .drop-target {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+            transform: scale(1.05);
+        }
+        @keyframes pulse-highlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+            100% { transform: scale(1); }
+        }
+        .action-item {
+            animation: pulse-highlight 0.8s ease-out;
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+        }
+        .tab-active {
+            border-bottom: 4px solid #3b82f6;
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Array Algorithms Simulator</h1>
+            <div class="flex justify-center gap-8 mt-6 border-b border-slate-200">
+                <button id="tabAdd" class="pb-2 px-4 font-bold tab-active transition-all">Insertion Algorithm</button>
+                <button id="tabDelete" class="pb-2 px-4 font-bold text-slate-400 hover:text-slate-600 transition-all">Deletion Algorithm</button>
+            </div>
+        </header>
+
+        <!-- ADDITION CONTROLS -->
+        <div id="addControlsSection">
+            <div class="bg-white rounded-xl shadow-sm p-6 mb-4 border border-slate-200">
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <label class="font-semibold text-slate-700">Initial Add Value:</label>
+                        <input type="number" id="newValInput" value="88" class="w-20 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="addSlotBtn" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors shadow-sm">1. Expand List</button>
+                        <button onclick="resetApp()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition">Reset</button>
+                    </div>
+                </div>
+            </div>
+            <div id="insertionControls" class="bg-blue-50 rounded-xl shadow-sm p-6 mb-8 border border-blue-200 hidden">
+                <div class="flex flex-col md:flex-row gap-4 items-center">
+                    <p class="font-bold text-blue-800">Final Step:</p>
+                    <input type="number" id="finalValInput" value="99" class="w-20 px-3 py-2 border border-blue-300 rounded-lg outline-none">
+                    <label class="text-sm">To Index:</label>
+                    <input type="number" id="finalIdxInput" value="0" min="0" max="5" class="w-16 px-3 py-2 border border-blue-300 rounded-lg outline-none">
+                    <button id="insertFinalBtn" class="px-6 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition-colors shadow-sm">Perform Insertion</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DELETION CONTROLS -->
+        <div id="deleteControlsSection" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm p-6 mb-4 border border-slate-200">
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div>
+                        <p class="text-slate-700 font-semibold mb-1">Step 1: Shift items to the left to delete.</p>
+                        <p class="text-xs text-slate-500">Drag a right-side item onto a left-side item to overwrite it.</p>
+                    </div>
+                    <button onclick="resetApp()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition">Reset</button>
+                </div>
+            </div>
+            <div id="shrinkControls" class="bg-red-50 rounded-xl shadow-sm p-6 mb-8 border border-red-200">
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <p class="text-red-800 font-medium">Step 2: Once you've shifted the values, remove the redundant tail.</p>
+                    <button id="shrinkBtn" class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors shadow-sm">2. Final Shrink (Remove Last)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation Area -->
+        <div class="bg-white rounded-xl shadow-md p-10 border border-slate-200">
+            <div id="arrayContainer" class="flex flex-wrap gap-4 justify-center items-start min-h-[150px]"></div>
+        </div>
+
+        <div id="feedback" class="mt-6 p-4 rounded-lg hidden text-center font-medium"></div>
+
+        <!-- Explanation -->
+        <section class="mt-12 grid md:grid-cols-2 gap-6">
+            <div class="bg-slate-800 p-6 rounded-xl text-white">
+                <h3 id="rulesTitle" class="font-bold text-blue-400 mb-2">Insertion Rules:</h3>
+                <ul id="rulesList" class="list-disc list-inside text-sm text-slate-300 space-y-2">
+                    <li><strong>Shift Right:</strong> To add, you move items to higher indices first.</li>
+                    <li><strong>Replacement:</strong> Dragging overwrites the target.</li>
+                </ul>
+            </div>
+            <div class="bg-amber-50 p-6 rounded-xl border border-amber-100">
+                <h3 class="font-bold text-amber-800 mb-2">Algorithm Goal:</h3>
+                <p id="tipText" class="text-sm text-amber-700">To delete the element at <b>Index 2</b> (35): Drag Index 3 onto Index 2, then drag Index 4 onto Index 3. Finally, shrink the list!</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const initialData = [12, 34, 35, 23, 13];
+        let currentList = [...initialData];
+        let mode = 'add'; 
+        let isActive = true; // Dragging is active by default in this version
+        let lastActionIdx = -1;
+
+        const container = document.getElementById('arrayContainer');
+        const feedback = document.getElementById('feedback');
+        const addSection = document.getElementById('addControlsSection');
+        const delSection = document.getElementById('deleteControlsSection');
+        const insertionControls = document.getElementById('insertionControls');
+        const shrinkControls = document.getElementById('shrinkControls');
+
+        function renderList() {
+            container.innerHTML = '';
+            currentList.forEach((val, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center';
+                wrapper.dataset.index = idx;
+
+                const indexLabel = document.createElement('span');
+                indexLabel.className = 'text-xs font-mono text-slate-400 mb-1';
+                indexLabel.textContent = `Idx ${idx}`;
+
+                const card = document.createElement('div');
+                card.className = `item-card w-16 h-16 md:w-20 md:h-20 flex items-center justify-center rounded-xl shadow-sm border-2 font-bold text-xl 
+                    ${idx === lastActionIdx ? 'action-item' : 'bg-white text-slate-700 border-slate-200'}
+                    ${isActive ? 'hover:border-blue-400 hover:shadow-md' : ''}`;
+                
+                card.textContent = val;
+                card.draggable = isActive;
+
+                card.addEventListener('dragstart', (e) => e.dataTransfer.setData('text', idx));
+                card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drop-target'); });
+                card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('drop-target');
+                    const from = parseInt(e.dataTransfer.getData('text'));
+                    handleAction(from, idx);
+                });
+
+                wrapper.appendChild(indexLabel);
+                wrapper.appendChild(card);
+                container.appendChild(wrapper);
+            });
+        }
+
+        function handleAction(from, to) {
+            if (from === to) return;
+            currentList[to] = currentList[from];
+            lastActionIdx = to;
+            renderList();
+            showFeedback(`Index ${to} now contains the value from index ${from}.`, "info");
+        }
+
+        function showFeedback(msg, type) {
+            feedback.classList.remove('hidden', 'bg-green-100', 'text-green-700', 'bg-blue-100', 'text-blue-700', 'bg-red-100', 'text-red-700');
+            const colorClass = type === 'success' ? 'bg-green-100 text-green-700' : type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700';
+            feedback.className = `mt-6 p-4 rounded-lg text-center font-medium ${colorClass}`;
+            feedback.textContent = msg;
+        }
+
+        // --- Insertion Logic ---
+        document.getElementById('addSlotBtn').onclick = () => {
+            const val = parseInt(document.getElementById('newValInput').value) || 0;
+            currentList.push(val);
+            insertionControls.classList.remove('hidden');
+            renderList();
+            showFeedback("List expanded to 6 elements. Drag to shift, then use the final insert.", "success");
+        };
+
+        document.getElementById('insertFinalBtn').onclick = () => {
+            const idx = parseInt(document.getElementById('finalIdxInput').value);
+            const val = parseInt(document.getElementById('finalValInput').value);
+            if (idx >= 0 && idx < currentList.length) {
+                currentList[idx] = val;
+                lastActionIdx = idx;
+                renderList();
+                showFeedback(`Value ${val} inserted at index ${idx}.`, "success");
+            }
+        };
+
+        // --- Deletion Logic ---
+        document.getElementById('shrinkBtn').onclick = () => {
+            if (currentList.length > 1) {
+                const removedVal = currentList.pop();
+                renderList();
+                showFeedback(`Last item (${removedVal}) removed. Current array size: ${currentList.length}`, "success");
+            } else {
+                showFeedback("Cannot shrink further!", "error");
+            }
+        };
+
+        // --- Tabs ---
+        document.getElementById('tabAdd').onclick = () => {
+            mode = 'add';
+            updateUI();
+            resetApp();
+        };
+        document.getElementById('tabDelete').onclick = () => {
+            mode = 'delete';
+            updateUI();
+            resetApp();
+        };
+
+        function updateUI() {
+            const isAdd = mode === 'add';
+            document.getElementById('tabAdd').className = isAdd ? 'pb-2 px-4 font-bold tab-active' : 'pb-2 px-4 font-bold text-slate-400';
+            document.getElementById('tabDelete').className = !isAdd ? 'pb-2 px-4 font-bold tab-active' : 'pb-2 px-4 font-bold text-slate-400';
+            addSection.classList.toggle('hidden', !isAdd);
+            delSection.classList.toggle('hidden', isAdd);
+            document.getElementById('rulesTitle').textContent = isAdd ? "Insertion Rules:" : "Deletion Rules:";
+            document.getElementById('rulesList').innerHTML = isAdd ? 
+                `<li><strong>Shift Right:</strong> Move items to higher indices.</li><li><strong>Insert:</strong> Overwrite the slot with your new value.</li>` :
+                `<li><strong>Shift Left:</strong> Overwrite the item to be deleted by dragging the next item onto it.</li><li><strong>Shrink:</strong> Once shifted, remove the duplicate at the end.</li>`;
+        }
+
+        function resetApp() {
+            currentList = [...initialData];
+            insertionControls.classList.add('hidden');
+            lastActionIdx = -1;
+            feedback.classList.add('hidden');
+            renderList();
+        }
+
+        window.onload = renderList;
+    </script>
+</body>
+</html>
